@@ -28,3 +28,5 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+Keep the first-release worker and contractor experience in the `/` route, with shared update and categorization logic in `src/lib`, because both roles need one local-first update model.
