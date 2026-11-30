@@ -1,0 +1,10 @@
+{
+  "name": "Kaarya",
+  "short_name": "Kaarya",
+  "description": "Voice-first construction site updates in Kannada, Hindi and English.",
+  "start_url": "/?view=worker",
+  "display": "standalone",
+  "background_color": "#8c877d",
+  "theme_color": "#8c877d",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

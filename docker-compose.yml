@@ -3,4 +3,13 @@ services:
     build: .
     ports:
       - "8080:8080"
+    environment:
+      # All optional. The app starts with none of them set, and no .env file is needed.
+      KAARYA_SITE_NAME: ${KAARYA_SITE_NAME:-Demo site, Bengaluru}
+      KAARYA_SITE_CODE: ${KAARYA_SITE_CODE:-}
+    volumes:
+      - kaarya-data:/data
     restart: unless-stopped
+
+volumes:
+  kaarya-data:
