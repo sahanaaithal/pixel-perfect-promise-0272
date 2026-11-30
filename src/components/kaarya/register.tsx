@@ -27,6 +27,7 @@ import {
   type UpdateItem,
 } from "@/lib/kaarya";
 import { isPending, useLogActions, useSiteLog, useSync, type PendingUpdate } from "@/lib/sync";
+import { glossItem } from "@/lib/gloss";
 import { isString, useStoredState } from "@/lib/use-stored-state";
 
 import { CategoryMark, IssueMark, Stamp, Tally } from "./ink";
@@ -72,6 +73,7 @@ export function SiteRegister({ date }: { date: string | undefined }) {
   const log = useSiteLog();
   const { photoUrl } = useSync();
   const [actor, setActor] = useStoredState("kaarya.contractor", "Site office", isString);
+  const [english, setEnglish] = useStoredState("kaarya.register.english", true, isBoolean);
   const actions = useLogActions(actor.trim() || "Site office");
   const [today, setToday] = useState("");
   const [now, setNow] = useState(() => Date.now());
@@ -224,6 +226,15 @@ export function SiteRegister({ date }: { date: string | undefined }) {
         <div className="reg-actions">
           <Press
             type="button"
+            className="tag-button tag-button--english"
+            aria-pressed={english}
+            onClick={() => setEnglish(!english)}
+            title="Show an English line for Kannada and Hindi items"
+          >
+            {english ? "Reading in English" : "Read in English"}
+          </Press>
+          <Press
+            type="button"
             className="tag-button tag-button--whatsapp"
             onClick={share}
             disabled={!selected}
@@ -294,6 +305,7 @@ export function SiteRegister({ date }: { date: string | undefined }) {
             <Entry
               key={update.id}
               update={update}
+              english={english}
               fresh={
                 freshEntries.has(update.id) ||
                 (knownIds.current !== null && !knownIds.current.has(update.id))
@@ -333,9 +345,12 @@ export function SiteRegister({ date }: { date: string | undefined }) {
                 >
                   <IssueMark size={26} />
                   {issue.urgent ? <span className="issue-urgent">Urgent!</span> : null}
-                  <p className="issue-said" lang={LANGUAGE_TAG[issue.language]}>
-                    {issue.summary ?? issue.text}
-                  </p>
+                  <Line
+                    item={issue}
+                    language={issue.language}
+                    english={english}
+                    className="issue-said"
+                  />
                   <p className="issue-meta">
                     {issue.worker}, {shortDate(issue.createdAt)} {clock(issue.createdAt)} · open{" "}
                     {openFor(issue.createdAt, now)}
@@ -386,9 +401,12 @@ export function SiteRegister({ date }: { date: string | undefined }) {
                     }}
                   />
                   <span>
-                    <span className="todo-text" lang={LANGUAGE_TAG[task.language]}>
-                      {task.summary ?? task.text}
-                    </span>
+                    <Line
+                      item={task}
+                      language={task.language}
+                      english={english}
+                      className="todo-text"
+                    />
                     <span className="todo-meta">
                       {task.worker}, {shortDate(task.createdAt)}
                     </span>
@@ -593,12 +611,14 @@ const ENTRY_OPEN = "inset(-12px -4% -12px -120px)";
 
 function Entry({
   update,
+  english,
   fresh,
   photoUrl,
   onPhoto,
   onRefile,
 }: {
   update: SiteUpdate | PendingUpdate;
+  english: boolean;
   fresh: boolean;
   photoUrl: (id: string) => string;
   onPhoto: (url: string, name: string) => void;
@@ -639,8 +659,9 @@ function Entry({
       <ul className="entry-items">
         {update.items.map((item) => {
           const stamp = item.status === "open" ? null : STATUS_STAMP[item.status];
+          const gloss = english ? glossItem(item, update.language) : null;
           const quantity =
-            item.material?.qty !== undefined
+            !gloss && item.material?.qty !== undefined
               ? ` — ${materialLabel(item.material.key) ?? ""} ${formatQuantity(item.material.qty)} ${unitLabel(item.material.unit)}`
               : "";
           return (
@@ -649,10 +670,14 @@ function Entry({
               className={`entry-item entry-item--${item.category ?? "none"}${isClosed(item) ? " entry-item--closed" : ""}`}
             >
               <CategoryMark category={item.category} size={20} />
-              <span className="entry-item-text" lang={item.summary ? "en" : lang}>
-                {item.summary ?? item.text}
+              <span
+                className="entry-item-text"
+                lang={gloss || item.summary ? "en" : lang}
+                title={gloss ? item.text : undefined}
+              >
+                {gloss ?? item.summary ?? item.text}
                 {quantity}
-                {item.urgent ? " (urgent)" : ""}
+                {item.urgent && !gloss ? " (urgent)" : ""}
               </span>
               {stamp ? <Stamp tone={stamp.tone}>{stamp.label}</Stamp> : null}
               {pending ? null : (
@@ -705,5 +730,42 @@ function Entry({
         </div>
       ) : null}
     </motion.article>
+  );
+}
+
+const isBoolean = (value: unknown): value is boolean => typeof value === "boolean";
+
+/**
+ * One item's words: the English line when it is on and available, with the worker's
+ * own sentence kept underneath; otherwise the sentence (or English summary) alone.
+ */
+function Line({
+  item,
+  language,
+  english,
+  className,
+}: {
+  item: UpdateItem;
+  language: SiteUpdate["language"];
+  english: boolean;
+  className: string;
+}) {
+  const gloss = english ? glossItem(item, language) : null;
+  if (!gloss) {
+    return (
+      <span className={className} lang={item.summary ? "en" : LANGUAGE_TAG[language]}>
+        {item.summary ?? item.text}
+      </span>
+    );
+  }
+  return (
+    <>
+      <span className={className} lang="en">
+        {gloss}
+      </span>
+      <span className="said-original" lang={LANGUAGE_TAG[language]}>
+        {item.text}
+      </span>
+    </>
   );
 }

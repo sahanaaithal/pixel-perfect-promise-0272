@@ -2158,3 +2158,22 @@
   color: var(--chalk);
   -webkit-text-fill-color: var(--chalk);
 }
+
+/* English lines for Kannada and Hindi items */
+.said-original {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-record);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-faint);
+}
+.issue .issue-said {
+  display: block;
+}
+.todo .todo-text {
+  display: inline;
+}
+.tag-button--english[aria-pressed="true"] {
+  background-color: var(--highlight);
+}

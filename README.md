@@ -88,6 +88,21 @@ register is open writes itself in, left to right, under a fading highlighter.
 
 ![Ledger entries in three languages with sorted, marked lines](docs/screenshots/register-entries.jpg)
 
+### Spoken in Hindi or Kannada, read in English
+
+A contractor who reads English doesn't have to read Kannada or Devanagari script. With **Read in English**
+on, each Kannada and Hindi line in the register gets a short English line, built on the device from the
+same site vocabulary the sorter uses: _Done: brickwork — 2 rooms_, _Need 15 bags of cement_,
+_Problem: scaffolding loose — third floor (danger)_. The worker's own sentence is always kept beside it,
+and a line the vocabulary doesn't cover simply stays in the original language.
+
+| The worker speaks…                                                             | …the contractor reads                                                                              |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| ![Worker desk in Hindi, mid-sentence](docs/screenshots/worker-speaking-hi.jpg) | ![The same Hindi update in the register with English lines](docs/screenshots/entry-hi-english.jpg) |
+| ![Worker desk in Kannada, mid-sentence](docs/screenshots/worker-speaking.jpg)  | ![A Kannada update in the register with English lines](docs/screenshots/entry-kn-english.jpg)      |
+
+![Open problems in English, with the worker's Hindi sentence underneath](docs/screenshots/issues-english.jpg)
+
 ### A day at a glance
 
 Index tabs cover the last 14 days. A tape-measure timeline pins every update to the hour it came in;
