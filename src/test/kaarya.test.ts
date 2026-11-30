@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { categorizeTranscript, createDemoUpdates, getCategoryCount } from "@/lib/kaarya";
+import {
+  MAX_UPDATE_PHOTOS,
+  categorizeTranscript,
+  createDemoUpdates,
+  getCategoryCount,
+  getPhotoCapacity,
+} from "@/lib/kaarya";
 
 describe("Kaarya voice update categorization", () => {
   it("organizes the construction-site demo into completed, materials, and pending work", () => {
@@ -35,5 +41,11 @@ describe("Kaarya voice update categorization", () => {
     expect(hindi.completed).toEqual(["आज दो कमरों की ईंट का काम पूरा किया।"]);
     expect(hindi.materials).toEqual(["15 सीमेंट की बोरियां और चाहिए।"]);
     expect(hindi.pending).toEqual(["बिजली का काम अभी बाकी है।"]);
+  });
+
+  it("allows no more than five photos on one worker update", () => {
+    expect(MAX_UPDATE_PHOTOS).toBe(5);
+    expect(getPhotoCapacity(3, 4)).toEqual({ allowedCount: 2, rejectedCount: 2 });
+    expect(getPhotoCapacity(5, 1)).toEqual({ allowedCount: 0, rejectedCount: 1 });
   });
 });

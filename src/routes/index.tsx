@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowUpRight,
   AudioLines,
+  Camera,
   CalendarDays,
   Check,
   CircleCheckBig,
@@ -20,21 +21,25 @@ import {
   Send,
   TriangleAlert,
   Clock3,
+  X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
   CATEGORY_LABELS,
+  MAX_UPDATE_PHOTOS,
   UPDATE_CATEGORIES,
   createDemoUpdates,
   createUpdate,
   getCategoryCount,
   getDailyReport,
   getLanguageLabel,
+  getPhotoCapacity,
   readStoredUpdates,
   saveStoredUpdates,
   type SiteUpdate,
+  type PhotoAttachment,
   type UpdateCategory,
   type UpdateLanguage,
 } from "@/lib/kaarya";
@@ -125,8 +130,8 @@ function KaaryaApp() {
     if (loaded && !saveStoredUpdates(updates)) setStorageWarning(true);
   }, [loaded, updates]);
 
-  function submitUpdate(transcript: string, updateLanguage: UpdateLanguage) {
-    const newUpdate = createUpdate(transcript, updateLanguage);
+  function submitUpdate(transcript: string, updateLanguage: UpdateLanguage, photos: PhotoAttachment[]) {
+    const newUpdate = createUpdate(transcript, updateLanguage, photos);
     setUpdates((current) => [newUpdate, ...current]);
   }
 
@@ -140,10 +145,10 @@ function KaaryaApp() {
     <div className="kaarya-shell">
       <header className="topbar no-print">
         <div className="topbar-inner">
-          <button type="button" className="brand-lockup" onClick={() => setScreen("home")}>
+          <Button type="button" variant="ghost" className="brand-lockup" onClick={() => setScreen("home")}>
             <span className="brand-mark" aria-hidden="true"><AudioLines /></span>
             <span className="brand-name">kaarya<span>.</span></span>
-          </button>
+          </Button>
           <div className="topbar-right">
             {screen === "worker" && <LanguagePicker value={language} onChange={setLanguage} />}
             {screen !== "home" && (
@@ -313,21 +318,26 @@ function WorkerDashboard({
   updates: SiteUpdate[];
   loaded: boolean;
   speechSupported: boolean;
-  onSubmit: (transcript: string, language: UpdateLanguage) => void;
+  onSubmit: (transcript: string, language: UpdateLanguage, photos: PhotoAttachment[]) => void;
   onBack: () => void;
   onOpenContractor: () => void;
 }) {
   const [transcript, setTranscript] = useState("");
   const [interimTranscript, setInterimTranscript] = useState("");
   const [recording, setRecording] = useState(false);
+  const [requestingPermission, setRequestingPermission] = useState(false);
   const [speechNotice, setSpeechNotice] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [pendingPhotos, setPendingPhotos] = useState<PhotoAttachment[]>([]);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoNotice, setPhotoNotice] = useState("");
   const recognitionRef = useRef<BrowserRecognition | null>(null);
   const transcriptRef = useRef("");
+  const photoInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => recognitionRef.current?.abort?.(), []);
 
-  function startRecording() {
+  async function startRecording() {
     const speechWindow = window as RecognitionWindow;
     const Recognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
     if (!Recognition) {
@@ -335,45 +345,60 @@ function WorkerDashboard({
       return;
     }
 
-    const recognition = new Recognition();
-    recognition.lang = language;
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.onresult = (event) => {
-      const finalParts: string[] = [];
-      const interimParts: string[] = [];
-      for (let index = event.resultIndex; index < event.results.length; index += 1) {
-        const result = event.results[index];
-        const spoken = result?.[0]?.transcript.trim();
-        if (!spoken) continue;
-        if (result.isFinal) finalParts.push(spoken);
-        else interimParts.push(spoken);
-      }
-      if (finalParts.length > 0) {
-        const nextTranscript = [transcriptRef.current, finalParts.join(" ")].filter(Boolean).join(" ");
-        transcriptRef.current = nextTranscript;
-        setTranscript(nextTranscript);
-      }
-      setInterimTranscript(interimParts.join(" "));
-    };
-    recognition.onerror = ({ error }) => {
-      setRecording(false);
-      setSpeechNotice(SPEECH_ERRORS[error] ?? "Speech recognition stopped. Type your update below if needed.");
-    };
-    recognition.onend = () => {
-      setRecording(false);
-      recognitionRef.current = null;
-      setInterimTranscript("");
-    };
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setSpeechNotice("Microphone access needs a secure page. Open Kaarya on HTTPS or localhost, or type your update below.");
+      return;
+    }
 
+    setRequestingPermission(true);
+    setSpeechNotice("");
     try {
-      recognition.start();
+      const microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      microphoneStream.getTracks().forEach((track) => track.stop());
+
+      const recognition = new Recognition();
+      recognition.lang = language;
+      recognition.continuous = true;
+      recognition.interimResults = true;
+      recognition.onresult = (event) => {
+        const finalParts: string[] = [];
+        const interimParts: string[] = [];
+        for (let index = event.resultIndex; index < event.results.length; index += 1) {
+          const result = event.results[index];
+          if (!result) continue;
+          const spoken = result[0]?.transcript.trim();
+          if (!spoken) continue;
+          if (result.isFinal) finalParts.push(spoken);
+          else interimParts.push(spoken);
+        }
+        if (finalParts.length > 0) {
+          const nextTranscript = [transcriptRef.current, finalParts.join(" ")].filter(Boolean).join(" ");
+          transcriptRef.current = nextTranscript;
+          setTranscript(nextTranscript);
+        }
+        setInterimTranscript(interimParts.join(" "));
+      };
+      recognition.onerror = ({ error }) => {
+        setRecording(false);
+        setSpeechNotice(SPEECH_ERRORS[error] ?? "Speech recognition stopped. Type your update below if needed.");
+      };
+      recognition.onend = () => {
+        setRecording(false);
+        recognitionRef.current = null;
+        setInterimTranscript("");
+      };
+
       recognitionRef.current = recognition;
+      recognition.start();
       setRecording(true);
       setSpeechNotice("");
       setSubmitted(false);
-    } catch {
-      setSpeechNotice("Microphone could not start. Check its permission or type your update below.");
+    } catch (error) {
+      recognitionRef.current = null;
+      setRecording(false);
+      setSpeechNotice(getMicrophoneErrorMessage(error));
+    } finally {
+      setRequestingPermission(false);
     }
   }
 
@@ -383,7 +408,7 @@ function WorkerDashboard({
       setRecording(false);
       return;
     }
-    startRecording();
+    void startRecording();
   }
 
   function changeTranscript(value: string) {
@@ -396,18 +421,49 @@ function WorkerDashboard({
     changeTranscript(DEMO_SENTENCE);
   }
 
+  async function selectPhotos(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = "";
+    if (files.length === 0) return;
+
+    const capacity = getPhotoCapacity(pendingPhotos.length, files.length);
+    if (capacity.allowedCount === 0) {
+      setPhotoNotice(`An update can include up to ${MAX_UPDATE_PHOTOS} photos.`);
+      return;
+    }
+
+    setPhotoBusy(true);
+    setSubmitted(false);
+    setPhotoNotice(capacity.rejectedCount > 0 ? `Only ${MAX_UPDATE_PHOTOS} photos can be attached to one update. Extra photos were not added.` : "");
+    try {
+      const photos = await Promise.all(files.slice(0, capacity.allowedCount).map(compressPhoto));
+      setPendingPhotos((current) => [...current, ...photos].slice(0, MAX_UPDATE_PHOTOS));
+    } catch {
+      setPhotoNotice("A photo could not be prepared. Try a different image file.");
+    } finally {
+      setPhotoBusy(false);
+    }
+  }
+
+  function removePhoto(photoId: string) {
+    setPendingPhotos((current) => current.filter((photo) => photo.id !== photoId));
+    setPhotoNotice("");
+  }
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanTranscript = transcript.trim();
     if (!cleanTranscript) return;
     if (recording) recognitionRef.current?.stop();
-    onSubmit(cleanTranscript, language);
+    onSubmit(cleanTranscript, language, pendingPhotos);
     setTranscript("");
     transcriptRef.current = "";
     setInterimTranscript("");
+    setPendingPhotos([]);
     setRecording(false);
     setSubmitted(true);
     setSpeechNotice("");
+    setPhotoNotice("");
   }
 
   return (
@@ -429,7 +485,7 @@ function WorkerDashboard({
         </div>
         <div className="worker-language-wrap">
           <span className="field-label">Speak in</span>
-          <LanguagePicker value={language} onChange={onLanguageChange} disabled={recording} />
+          <LanguagePicker value={language} onChange={onLanguageChange} disabled={recording || requestingPermission} />
         </div>
       </div>
 
@@ -450,18 +506,18 @@ function WorkerDashboard({
               variant="default"
               className={`voice-button${recording ? " voice-button-recording" : ""}`}
               onClick={toggleRecording}
-              disabled={!speechSupported}
-              aria-label={recording ? "Stop recording" : "Start speaking"}
+              disabled={!speechSupported || requestingPermission}
+              aria-label={recording ? "Stop recording" : requestingPermission ? "Waiting for microphone permission" : "Start speaking"}
               aria-pressed={recording}
             >
               {recording ? <MicOff aria-hidden="true" /> : <Mic aria-hidden="true" />}
             </Button>
             <div className="voice-status" role="status" aria-live="polite">
               <span className={`status-dot${recording ? " is-live" : ""}`} aria-hidden="true" />
-              <span>{recording ? "Listening… tap to finish" : speechSupported ? "Ready when you are" : "Speech recognition unavailable"}</span>
+              <span>{requestingPermission ? "Waiting for microphone permission…" : recording ? "Listening… tap to finish" : speechSupported ? "Ready when you are" : "Speech recognition unavailable"}</span>
             </div>
             {speechSupported ? (
-              <p className="voice-hint">{recording ? `Listening in ${getLanguageLabel(language)}` : "Your browser will ask to use the microphone."}</p>
+              <p className="voice-hint">{recording ? `Listening in ${getLanguageLabel(language)}` : "Allow microphone access when your browser asks."}</p>
             ) : (
               <p className="voice-hint">Type your update below, or dictate with your device keyboard or Wispr Flow.</p>
             )}
@@ -487,13 +543,48 @@ function WorkerDashboard({
               rows={5}
               aria-describedby="transcript-help"
             />
+            <div className="photo-upload-row">
+              <input
+                ref={photoInputRef}
+                className="visually-hidden"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={selectPhotos}
+                aria-label="Choose site photos"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={photoBusy || pendingPhotos.length >= MAX_UPDATE_PHOTOS}
+                onClick={() => photoInputRef.current?.click()}
+              >
+                <Camera aria-hidden="true" /> {photoBusy ? "Preparing photos…" : "Add photos"}
+                <span className="photo-count">{pendingPhotos.length}/{MAX_UPDATE_PHOTOS}</span>
+              </Button>
+              <span className="photo-upload-hint">Up to five photos per update</span>
+            </div>
+            {photoNotice && <p className="photo-notice" role="status">{photoNotice}</p>}
+            {pendingPhotos.length > 0 && (
+              <div className="photo-preview-grid" aria-label="Photos attached to this update">
+                {pendingPhotos.map((photo) => (
+                  <figure className="photo-preview" key={photo.id}>
+                    <img src={photo.dataUrl} alt={`Preview: ${photo.name}`} />
+                    <Button type="button" variant="secondary" size="icon" className="photo-remove" onClick={() => removePhoto(photo.id)} aria-label={`Remove ${photo.name}`}>
+                      <X aria-hidden="true" />
+                    </Button>
+                  </figure>
+                ))}
+              </div>
+            )}
             <div className="form-footer">
               <span id="transcript-help" className="input-hint">You can review and edit before sending.</span>
-              <Button type="submit" size="lg" className="submit-update" disabled={!transcript.trim()}>
+              <Button type="submit" size="lg" className="submit-update" disabled={!transcript.trim() || photoBusy}>
                 <Send aria-hidden="true" /> Submit update
               </Button>
             </div>
-            {submitted && <p className="submit-success" role="status"><Check aria-hidden="true" /> Update saved on this device.</p>}
+            {submitted && <p className="submit-success" role="status"><Check aria-hidden="true" /> Update and photos saved on this device.</p>}
           </form>
         </section>
 
@@ -518,6 +609,79 @@ function WorkerDashboard({
       </div>
     </div>
   );
+}
+
+function getMicrophoneErrorMessage(error: unknown) {
+  const errorName = error instanceof DOMException ? error.name : "";
+  if (errorName === "NotAllowedError" || errorName === "PermissionDeniedError") {
+    return "Microphone permission was denied. Allow microphone access in browser settings, or type your update below.";
+  }
+  if (errorName === "NotFoundError" || errorName === "DevicesNotFoundError") {
+    return "No microphone was found. Connect a microphone or type your update below.";
+  }
+  if (errorName === "NotReadableError" || errorName === "TrackStartError") {
+    return "The microphone is busy or unavailable. Close other apps using it, or type your update below.";
+  }
+  if (errorName === "SecurityError") {
+    return "Microphone access needs a secure page. Open Kaarya on HTTPS or localhost, or type your update below.";
+  }
+  return "Microphone could not start. Check its permission or type your update below.";
+}
+
+function compressPhoto(file: File): Promise<PhotoAttachment> {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) {
+      reject(new Error("Selected file is not an image."));
+      return;
+    }
+    const sourceUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => {
+      const longestSide = Math.max(image.naturalWidth, image.naturalHeight);
+      if (longestSide <= 0) {
+        URL.revokeObjectURL(sourceUrl);
+        reject(new Error("Image has no dimensions."));
+        return;
+      }
+      const scale = Math.min(1, 1280 / longestSide);
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext("2d");
+      if (!context) {
+        URL.revokeObjectURL(sourceUrl);
+        reject(new Error("Canvas is unavailable."));
+        return;
+      }
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob((blob) => {
+        URL.revokeObjectURL(sourceUrl);
+        if (!blob) {
+          reject(new Error("Image compression failed."));
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result !== "string") {
+            reject(new Error("Image could not be read."));
+            return;
+          }
+          resolve({
+            id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            name: file.name,
+            dataUrl: reader.result,
+          });
+        };
+        reader.onerror = () => reject(new Error("Image could not be read."));
+        reader.readAsDataURL(blob);
+      }, "image/jpeg", 0.78);
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(sourceUrl);
+      reject(new Error("Image could not be opened."));
+    };
+    image.src = sourceUrl;
+  });
 }
 
 function ContractorDashboard({
@@ -730,6 +894,15 @@ function UpdateCard({ update, compact = false }: { update: SiteUpdate; compact?:
         </div>
       </div>
       <p className="original-transcript">“{update.transcript}”</p>
+      {update.photos.length > 0 && (
+        <div className="update-photo-gallery" aria-label={`${update.photos.length} site photos`}>
+          {update.photos.map((photo) => (
+            <a href={photo.dataUrl} target="_blank" rel="noreferrer" key={photo.id} aria-label={`Open photo: ${photo.name}`}>
+              <img src={photo.dataUrl} alt={photo.name} loading="lazy" />
+            </a>
+          ))}
+        </div>
+      )}
       <div className="update-categories">
         {UPDATE_CATEGORIES.map((category) => update.categories[category].length > 0 && (
           <div className={`update-category update-category-${category}`} key={category}>

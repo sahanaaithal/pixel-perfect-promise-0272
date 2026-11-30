@@ -20,15 +20,23 @@ export interface SiteUpdate {
   categories: CategorizedUpdate;
   worker: string;
   isDemo: boolean;
+  photos: PhotoAttachment[];
 }
 
 export const STORAGE_KEY = "kaarya.site-updates.v1";
+export const MAX_UPDATE_PHOTOS = 5;
+
+export interface PhotoAttachment {
+  id: string;
+  name: string;
+  dataUrl: string;
+}
 
 const MATCHERS: Record<UpdateCategory, RegExp> = {
   completed:
     /(?:\b(completed|finished|done|installed|laid|built|painted|fixed|repaired)\b|ಮುಗಿ|ಪೂರ್ಣ|ಕಟ್ಟಿದೆ|ಮಾಡಿದೆ|पूरा|किया|बना|लगाया|खत्म)/iu,
   materials:
-    /(?:\b(need|needs|required|require|short of|more|cement|sand|brick|bricks|bag|bags|pipe|pipes|wire|wires)\b|ಮತ್ತಷ್ಟು|ಬೇಕು|ಸಿಮೆಂಟ್|ಮರಳು|ಇಟ್ಟಿಗೆ|ಚಾಹिए|चाहिए|आवश्यक|सीमेंट|रेत|ईंट|तार|बैग)/iu,
+    /(?:\b(need|needs|required|require|short of|more|cement|sand|brick|bricks|bag|bags|pipe|pipes|wire|wires)\b|ಮತ್ತಷ್ಟು|ಬೇಕು|ಸಿಮೆಂಟ್|ಮರಳು|ಇಟ್ಟಿಗೆ|चाहिए|आवश्यक|सीमेंट|रेत|ईंट|तार|बैग)/iu,
   pending:
     /(?:\b(pending|still|remain|remaining|unfinished|not done)\b|ಬಾಕಿ|ಇನ್ನೂ|ಉಳಿದಿದೆ|बाकी|अधूरा|अभी बाकी)/iu,
   issues:
@@ -129,6 +137,7 @@ export function createDemoUpdates(now = new Date()): SiteUpdate[] {
       createdAt,
       categories: categorizeTranscript(example.transcript, example.language),
       isDemo: true,
+      photos: [],
     };
   });
 }
@@ -136,6 +145,12 @@ export function createDemoUpdates(now = new Date()): SiteUpdate[] {
 function isUpdate(value: unknown): value is SiteUpdate {
   if (!value || typeof value !== "object") return false;
   const update = value as Partial<SiteUpdate>;
+  const validPhotos = (photo: unknown): photo is PhotoAttachment => {
+    if (!photo || typeof photo !== "object") return false;
+    const attachment = photo as Partial<PhotoAttachment>;
+    return typeof attachment.id === "string" && typeof attachment.name === "string" &&
+      typeof attachment.dataUrl === "string" && attachment.dataUrl.startsWith("data:image/");
+  };
   return (
     typeof update.id === "string" &&
     typeof update.createdAt === "string" &&
@@ -143,6 +158,7 @@ function isUpdate(value: unknown): value is SiteUpdate {
     typeof update.transcript === "string" &&
     typeof update.worker === "string" &&
     typeof update.isDemo === "boolean" &&
+    (update.photos === undefined || (Array.isArray(update.photos) && update.photos.every(validPhotos))) &&
     !!update.categories &&
     UPDATE_CATEGORIES.every((category) => Array.isArray(update.categories?.[category]))
   );
@@ -153,7 +169,8 @@ export function readStoredUpdates(): SiteUpdate[] {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return createDemoUpdates();
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.every(isUpdate) ? parsed : createDemoUpdates();
+    if (!Array.isArray(parsed) || !parsed.every(isUpdate)) return createDemoUpdates();
+    return parsed.map((update: SiteUpdate) => ({ ...update, photos: update.photos ?? [] }));
   } catch {
     return createDemoUpdates();
   }
@@ -171,7 +188,7 @@ export function saveStoredUpdates(updates: SiteUpdate[]) {
 export function createUpdate(
   transcript: string,
   language: UpdateLanguage,
-  worker = "Site worker",
+  photos: PhotoAttachment[] = [],
 ): SiteUpdate {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -179,9 +196,16 @@ export function createUpdate(
     language,
     transcript: transcript.trim(),
     categories: categorizeTranscript(transcript, language),
-    worker,
+    worker: "Site worker",
     isDemo: false,
+    photos,
   };
+}
+
+export function getPhotoCapacity(currentCount: number, requestedCount: number) {
+  const remaining = Math.max(0, MAX_UPDATE_PHOTOS - currentCount);
+  const allowedCount = Math.min(remaining, Math.max(0, requestedCount));
+  return { allowedCount, rejectedCount: Math.max(0, requestedCount - allowedCount) };
 }
 
 export function getCategoryCount(updates: SiteUpdate[], category: UpdateCategory) {

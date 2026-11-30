@@ -124,7 +124,7 @@
 .kaarya-shell { min-height: 100vh; display: flex; flex-direction: column; }
 .topbar { border-bottom: 1px solid var(--border); background: color-mix(in oklab, var(--background) 94%, transparent); }
 .topbar-inner { width: min(1180px, calc(100% - 48px)); min-height: 76px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.brand-lockup { display: inline-flex; align-items: center; gap: 11px; border: 0; padding: 0; background: transparent; cursor: pointer; }
+.brand-lockup { height: auto; display: inline-flex; align-items: center; gap: 11px; border: 0; border-radius: 0; padding: 0; background: transparent; cursor: pointer; }
 .brand-mark { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); }
 .brand-mark svg { width: 20px; height: 20px; }
 .brand-name { color: var(--foreground); font-size: 24px; font-weight: 760; line-height: 1; }
@@ -290,6 +290,20 @@
 .filter-control select { min-width: 158px; }
 .filter-result-count { margin-left: auto; padding-bottom: 7px; }
 .storage-warning { position: sticky; z-index: 4; top: 0; padding: 8px 16px; background: var(--status-issues); color: var(--primary-foreground); text-align: center; font-size: 12px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+.photo-upload-row { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
+.photo-upload-row svg { width: 15px; height: 15px; }
+.photo-count { padding: 1px 5px; border-radius: 4px; background: var(--secondary); color: var(--secondary-foreground); font-size: 10px; font-variant-numeric: tabular-nums; }
+.photo-upload-hint { color: var(--muted-foreground); font-size: 11px; }
+.photo-notice { margin: 7px 0 0; color: var(--status-issues); font-size: 11px; }
+.photo-preview-grid, .update-photo-gallery { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.photo-preview { position: relative; width: 76px; aspect-ratio: 1; margin: 0; overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: var(--muted); }
+.photo-preview img, .update-photo-gallery img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.photo-remove { position: absolute; top: 4px; right: 4px; width: 25px; height: 25px; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: var(--card); color: var(--foreground); }
+.photo-remove svg { width: 13px; height: 13px; }
+.update-photo-gallery a { width: 72px; height: 72px; display: block; overflow: hidden; border: 1px solid var(--border); border-radius: 6px; background: var(--muted); }
+.update-photo-gallery a:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.update-card-compact .update-photo-gallery a { width: 58px; height: 58px; }
 
 @keyframes voice-pulse { 50% { box-shadow: 0 0 0 13px color-mix(in oklab, var(--status-issues) 15%, transparent); } }
 @keyframes status-pulse { 50% { opacity: 0.48; } }
@@ -338,6 +352,8 @@
   .voice-action-area { padding: 24px 14px 18px; }
   .form-footer { align-items: flex-start; flex-direction: column; }
   .form-footer .submit-update { width: 100%; }
+  .photo-upload-row { flex-wrap: wrap; gap: 7px; }
+  .photo-upload-hint { font-size: 10px; }
   .section-title-row h2, .report-section-heading h2, .work-log-heading h2 { font-size: 18px; }
   .worker-update-list { margin-top: 2px; }
   .contractor-heading { flex-direction: row; align-items: flex-end; }
@@ -379,6 +395,7 @@
   .language-option { min-width: 62px; padding-inline: 8px; }
   .update-categories { grid-template-columns: 1fr; }
   .update-card-compact .update-categories { grid-template-columns: 1fr; }
+  .photo-preview { width: 64px; }
   .report-actions .button { gap: 5px; padding-inline: 7px; }
 }
 
