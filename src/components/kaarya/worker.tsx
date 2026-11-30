@@ -26,7 +26,7 @@ import {
   type UpdateLanguage,
 } from "@/lib/kaarya";
 import { preparePhotos, type PreparedPhoto } from "@/lib/photos";
-import { findVoice, readbackAvailable, speak } from "@/lib/readback";
+import { readAloud, readbackAvailable } from "@/lib/readback";
 import { useSpeechCapture, type SpeechError } from "@/lib/speech";
 import { isPending, useSiteLog, useSync } from "@/lib/sync";
 
@@ -218,16 +218,17 @@ export function WorkerDesk({
       stopSpeaking.current?.();
       return;
     }
-    const voice = await findVoice(language);
-    if (!voice) {
-      setVoiceNote(t("noVoice", language));
-      return;
-    }
     setSpeaking(true);
-    stopSpeaking.current = speak(readbackScript(slips, language), voice, () => {
+    const stop = await readAloud(readbackScript(slips, language), language, () => {
       setSpeaking(false);
       stopSpeaking.current = null;
     });
+    if (!stop) {
+      setSpeaking(false);
+      setVoiceNote(t("noVoice", language));
+      return;
+    }
+    stopSpeaking.current = stop;
   }
 
   async function send() {

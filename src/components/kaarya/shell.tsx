@@ -1,7 +1,8 @@
 import { Link } from "@tanstack/react-router";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 
 import { getLanguageLabel, UPDATE_LANGUAGES, type UpdateLanguage } from "@/lib/kaarya";
+import { keepSpeechToThisPage } from "@/lib/readback";
 import { unlock, useSync } from "@/lib/sync";
 
 import { InkDefs } from "./ink";
@@ -11,6 +12,7 @@ import { Press } from "./physics";
 export type View = "home" | "worker" | "register";
 
 export function AppShell({ view, children }: { view: View; children: ReactNode }) {
+  useEffect(() => keepSpeechToThisPage(), []);
   return (
     <div className="site">
       <InkDefs />

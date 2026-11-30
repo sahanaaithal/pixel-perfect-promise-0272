@@ -17,6 +17,8 @@ ENV NODE_ENV=production \
     PORT=8080 \
     KAARYA_DATA_DIR=/data \
     NODE_NO_WARNINGS=1
+# eSpeak NG reads updates back in Kannada, Hindi or English when a device has no voice for them.
+RUN apt-get update  && apt-get install -y --no-install-recommends espeak-ng  && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/.output ./.output
 RUN mkdir -p /data && chown node:node /data
 USER node
