@@ -5,6 +5,7 @@ import { getLanguageLabel, UPDATE_LANGUAGES, type UpdateLanguage } from "@/lib/k
 import { unlock, useSync } from "@/lib/sync";
 
 import { InkDefs } from "./ink";
+import { InkLayer } from "./ink-layer";
 import { Press } from "./physics";
 
 export type View = "home" | "worker" | "register";
@@ -13,6 +14,7 @@ export function AppShell({ view, children }: { view: View; children: ReactNode }
   return (
     <div className="site">
       <InkDefs />
+      <InkLayer />
       <header className="masthead">
         <Link to="/" search={{}} className="brand kraft" aria-label="Kaarya home">
           <span className="tape" />

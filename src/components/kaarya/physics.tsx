@@ -14,7 +14,7 @@ import { useRef, type PointerEvent, type ReactNode } from "react";
  */
 export function Tilt({
   children,
-  max = 7,
+  max = 4,
   lift = 1.015,
   className,
   ...rest
@@ -83,11 +83,11 @@ export function Swing({
     const velocity = (event.clientX - previous.x) / Math.max(8, now - previous.t); // px per ms
     if (Math.abs(velocity) < 0.05) return;
     lastKick.current = now;
-    const kick = Math.max(-260, Math.min(260, velocity * 220 * strength));
+    const kick = Math.max(-260, Math.min(260, velocity * 150 * strength));
     animate(rotate, 0, {
       type: "spring",
       stiffness: 55,
-      damping: 3.2,
+      damping: 4.6,
       mass: 1,
       velocity: rotate.getVelocity() + kick,
       restDelta: 0.01,

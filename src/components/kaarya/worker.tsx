@@ -31,6 +31,7 @@ import { useSpeechCapture, type SpeechError } from "@/lib/speech";
 import { isPending, useSiteLog, useSync } from "@/lib/sync";
 
 import { CategoryMark, Stamp } from "./ink";
+import { ink, VoiceTrace, type InkColor } from "./ink-layer";
 import { Press, Tilt } from "./physics";
 import { LanguageStamps } from "./shell";
 import { Thumbprint } from "./thumb";
@@ -134,6 +135,33 @@ export function WorkerDesk({
       }),
     [text, language, overrides],
   );
+
+  // Each newly understood phrase sends a few ink motes from the words into its box.
+  const seenSlips = useRef(new Map<number, UpdateCategory | null>());
+  useEffect(() => {
+    const seen = seenSlips.current;
+    const fresh = slips.filter((slip) => seen.get(slip.index) !== slip.category);
+    seen.clear();
+    for (const slip of slips) seen.set(slip.index, slip.category);
+    if (fresh.length === 0 || fresh.length > 6) return;
+    const frame = requestAnimationFrame(() => {
+      const source = document.getElementById("said");
+      for (const slip of fresh) {
+        const target = document.querySelector(`[data-slip="${slip.index}"]`);
+        if (source && target) ink.carry(source, target, SLIP_INK[slip.category ?? "none"]);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [slips]);
+
+  useEffect(() => {
+    if (sendState !== "sent" && sendState !== "queued") return;
+    const timer = window.setTimeout(
+      () => ink.splashOn(document.querySelector(".sent-sheet .stamp"), "violet", 18),
+      180,
+    );
+    return () => window.clearTimeout(timer);
+  }, [sendState]);
 
   function fileAs(slipText: string, destination: Destination) {
     setOverrides((current) => [
@@ -290,7 +318,7 @@ export function WorkerDesk({
         <h1 className="chalk-heading desk-question">{t("question", language)}</h1>
 
         <div className="thumbpad kraft">
-          <Tilt max={5} lift={1.01}>
+          <Tilt max={3} lift={1.01}>
             <motion.button
               type="button"
               className="thumb-button"
@@ -312,6 +340,7 @@ export function WorkerDesk({
               />
             </motion.button>
           </Tilt>
+          <VoiceTrace subscribeLevel={speech.subscribeLevel} active={listening} />
           <div className="thumb-label">{thumbHint}</div>
           <div className="thumb-status" role="status" aria-live="polite">
             {listening ? (
@@ -584,6 +613,14 @@ function NameForm({
   );
 }
 
+const SLIP_INK: Record<UpdateCategory | "none", InkColor> = {
+  completed: "green",
+  materials: "carbon",
+  pending: "graphite",
+  issues: "red",
+  none: "graphite",
+};
+
 const RACK_ORDER: UpdateCategory[] = ["completed", "materials", "pending", "issues"];
 
 function SortingRack({
@@ -627,6 +664,7 @@ function SortingRack({
         <motion.button
           type="button"
           layoutId={`slip-${slip.index}`}
+          data-slip={slip.index}
           className={`slip${inTray ? " slip--tray" : ""}`}
           initial={reduce ? false : { y: -46, opacity: 0, rotate: slip.index % 2 ? 5 : -5 }}
           animate={{ y: 0, opacity: 1, rotate: slip.index % 2 ? 0.8 : -0.9 }}

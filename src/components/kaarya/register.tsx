@@ -30,6 +30,7 @@ import { isPending, useLogActions, useSiteLog, useSync, type PendingUpdate } fro
 import { isString, useStoredState } from "@/lib/use-stored-state";
 
 import { CategoryMark, IssueMark, Stamp, Tally } from "./ink";
+import { ink } from "./ink-layer";
 import { Press, Swing } from "./physics";
 import { Thumbprint } from "./thumb";
 
@@ -315,9 +316,10 @@ export function SiteRegister({ date }: { date: string | undefined }) {
                   <button
                     type="button"
                     className="ink-button"
-                    onClick={() =>
-                      actions.setStatus.mutate({ itemIds: [issue.id], status: "resolved" })
-                    }
+                    onClick={(event) => {
+                      ink.splashOn(event.currentTarget, "red");
+                      actions.setStatus.mutate({ itemIds: [issue.id], status: "resolved" });
+                    }}
                   >
                     Mark resolved
                   </button>
@@ -351,9 +353,10 @@ export function SiteRegister({ date }: { date: string | undefined }) {
                 <label key={task.id}>
                   <input
                     type="checkbox"
-                    onChange={() =>
-                      actions.setStatus.mutate({ itemIds: [task.id], status: "done" })
-                    }
+                    onChange={(event) => {
+                      ink.splashOn(event.currentTarget, "green", 10);
+                      actions.setStatus.mutate({ itemIds: [task.id], status: "done" });
+                    }}
                   />
                   <span>
                     <span className="todo-text" lang={LANGUAGE_TAG[task.language]}>
@@ -491,7 +494,7 @@ function Chit({
   const workers = Array.from(new Set(group.requests.map((request) => request.worker)));
   const stamp = group.status === "open" ? null : STATUS_STAMP[group.status];
   return (
-    <Swing className="chit-hang" strength={1.4}>
+    <Swing className="chit-hang" strength={0.6}>
       <span className="chit-pin" aria-hidden="true" />
       <article className={`chit${group.status === "delivered" ? " chit--delivered" : ""}`}>
         <div className="chit-no">
@@ -532,11 +535,25 @@ function Chit({
           </span>
         ) : null}
         {group.status === "open" ? (
-          <button type="button" className="ink-button" onClick={() => onAdvance("ordered")}>
+          <button
+            type="button"
+            className="ink-button"
+            onClick={(event) => {
+              ink.splashOn(event.currentTarget, "violet");
+              onAdvance("ordered");
+            }}
+          >
             Mark ordered
           </button>
         ) : group.status === "ordered" ? (
-          <button type="button" className="ink-button" onClick={() => onAdvance("delivered")}>
+          <button
+            type="button"
+            className="ink-button"
+            onClick={(event) => {
+              ink.splashOn(event.currentTarget, "green");
+              onAdvance("delivered");
+            }}
+          >
             Mark received
           </button>
         ) : null}

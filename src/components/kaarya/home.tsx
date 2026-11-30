@@ -34,7 +34,7 @@ export function HomeView({
       </div>
 
       <div className="home-objects">
-        <Swing className="tag-hang" strength={1.2}>
+        <Swing className="tag-hang" strength={0.55}>
           <span className="tag-string" aria-hidden="true" />
           <Link to="/" search={{ view: "worker" }} className="worker-tag kraft">
             <Thumbprint name="Kaarya worker" size={112} />

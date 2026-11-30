@@ -1,0 +1,15 @@
+# Render Blueprint: New > Blueprint > pick this repository > Apply.
+# Builds the same Dockerfile that `docker compose up` uses.
+services:
+  - type: web
+    name: kaarya
+    runtime: docker
+    plan: free # "starter" keeps it always on; add a disk at /data to keep the log across restarts
+    healthCheckPath: /api/health
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: KAARYA_SITE_NAME
+        value: Demo site, Bengaluru
+      - key: KAARYA_DATA_DIR
+        value: /data
