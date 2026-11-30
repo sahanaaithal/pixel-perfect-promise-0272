@@ -234,6 +234,7 @@ export function WorkerDesk({
     const finalText = speech.status === "idle" ? text : speech.finish();
     if (!finalText.trim() || sendState === "sending") return;
     stopSpeaking.current?.();
+    postSlips();
     setSendState("sending");
     const result = await queueUpdate({
       transcript: finalText,
@@ -385,7 +386,7 @@ export function WorkerDesk({
           </div>
           {listening ? (
             <div className="said-live" id="said" aria-live="polite">
-              {text}
+              <LiveWords text={text} />
               {speech.interim ? <span className="said-pencil"> {speech.interim}</span> : null}
               <span className="caret" aria-hidden="true" />
             </div>
@@ -552,6 +553,90 @@ export function WorkerDesk({
       </div>
     </div>
   );
+}
+
+/** The worker's words written onto the paper as they arrive, one word at a time. */
+function LiveWords({ text }: { text: string }) {
+  const words = text.split(/\s+/u).filter(Boolean);
+  return (
+    <>
+      {words.map((word, index) => (
+        <span key={index} className="live-word">
+          {word}{" "}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/**
+ * Sending posts the slips: copies of each sorted slip lift out of the rack and fly in an
+ * arc to the register tab, which takes them with a small ink splash.
+ */
+function postSlips() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const target =
+    document.querySelector('.view-tab[href*="register"]') ?? document.querySelector(".brand");
+  const slips = Array.from(
+    document.querySelectorAll<HTMLElement>(".rack .slip:not(.slip--pencil)"),
+  );
+  if (!target || slips.length === 0) return;
+  const goal = target.getBoundingClientRect();
+  let last = 0;
+  slips.slice(0, 10).forEach((slip, index) => {
+    const from = slip.getBoundingClientRect();
+    const clone = slip.cloneNode(true) as HTMLElement;
+    clone.removeAttribute("id");
+    clone.setAttribute("aria-hidden", "true");
+    Object.assign(clone.style, {
+      position: "fixed",
+      left: `${from.left}px`,
+      top: `${from.top}px`,
+      width: `${from.width}px`,
+      margin: "0",
+      zIndex: "70",
+      pointerEvents: "none",
+      transform: "none",
+    });
+    document.body.append(clone);
+    const dx = goal.left + goal.width / 2 - (from.left + from.width / 2);
+    const dy = goal.top + goal.height / 2 - (from.top + from.height / 2);
+    const turn = index % 2 ? 1 : -1;
+    const duration = 950 + index * 40;
+    const delay = index * 85;
+    last = Math.max(last, duration + delay);
+    clone
+      .animate(
+        [
+          { transform: "translate(0, 0) rotate(0deg) scale(1)", opacity: 1 },
+          {
+            transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 70}px) rotate(${turn * 8}deg) scale(0.85)`,
+            opacity: 1,
+            offset: 0.45,
+          },
+          {
+            transform: `translate(${dx}px, ${dy}px) rotate(${turn * 22}deg) scale(0.12)`,
+            opacity: 0,
+          },
+        ],
+        { duration, delay, easing: "cubic-bezier(0.45, 0, 0.25, 1)", fill: "forwards" },
+      )
+      .finished.then(
+        () => clone.remove(),
+        () => clone.remove(),
+      );
+  });
+  window.setTimeout(() => {
+    ink.splashOn(target, "violet", 12);
+    target.animate(
+      [
+        { transform: "scale(1)" },
+        { transform: "scale(1.1) rotate(-2deg)" },
+        { transform: "scale(1)" },
+      ],
+      { duration: 420, easing: "cubic-bezier(0.3, 1.6, 0.5, 1)" },
+    );
+  }, last - 120);
 }
 
 function mostAdvanced(statuses: ItemStatus[]): Exclude<ItemStatus, "open"> | null {

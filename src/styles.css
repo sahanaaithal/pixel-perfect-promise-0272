@@ -2087,3 +2087,74 @@
 .slip {
   transition: box-shadow 0.25s ease;
 }
+
+/* Live captions: the worker's words written in as they are recognised */
+.said-live {
+  font-size: 24px;
+  line-height: 40px;
+  --line: 40px;
+}
+.live-word {
+  display: inline-block;
+  white-space: pre;
+  animation: word-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+    filter: blur(3px);
+  }
+}
+
+/* An entry that arrives live is written in, under a highlighter flash */
+.entry--fresh {
+  background: linear-gradient(90deg, rgb(245 214 74 / 0.45), rgb(245 214 74 / 0) 70%);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  animation: fresh-fade 2.6s ease-out 0.9s both;
+  border-radius: 2px;
+}
+@keyframes fresh-fade {
+  to {
+    background-color: transparent;
+    background-size: 0% 100%;
+  }
+}
+
+/* The worker tag's thumbprint breathes outward, band by band */
+.worker-tag .thumbprint-band {
+  animation: ridge 3.6s ease-in-out infinite;
+}
+.worker-tag .thumbprint-band:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.worker-tag .thumbprint-band:nth-child(3) {
+  animation-delay: 0.36s;
+}
+.worker-tag .thumbprint-band:nth-child(4) {
+  animation-delay: 0.54s;
+}
+.worker-tag .thumbprint-band:nth-child(5) {
+  animation-delay: 0.72s;
+}
+.worker-tag .thumbprint-band:nth-child(6) {
+  animation-delay: 0.9s;
+}
+@keyframes ridge {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/* Home headline: one line in three languages */
+.home-say {
+  display: inline-grid;
+}
+.home-say > * {
+  grid-area: 1 / 1;
+}
+.home-say > span {
+  color: var(--chalk);
+  -webkit-text-fill-color: var(--chalk);
+}

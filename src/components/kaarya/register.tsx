@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -78,6 +78,8 @@ export function SiteRegister({ date }: { date: string | undefined }) {
   const [photo, setPhoto] = useState<{ url: string; name: string } | null>(null);
   const [freshIds, setFreshIds] = useState<Set<string>>(new Set());
   const [siteDraft, setSiteDraft] = useState<string | null>(null);
+  const knownIds = useRef<Set<string> | null>(null);
+  const [freshEntries, setFreshEntries] = useState<Set<string>>(new Set());
 
   // Dates come from the viewer's clock; computed after hydration so server and browser agree.
   useEffect(() => {
@@ -87,6 +89,27 @@ export function SiteRegister({ date }: { date: string | undefined }) {
   }, []);
 
   const selected = date ?? today;
+
+  // Updates that arrive while the register is open are written in, not just shown.
+  useEffect(() => {
+    if (log.status !== "ready") return;
+    const ids = log.updates.map((update) => update.id);
+    if (knownIds.current === null) {
+      knownIds.current = new Set(ids);
+      return;
+    }
+    const known = knownIds.current;
+    const arrived = ids.filter((id) => !known.has(id));
+    for (const id of ids) known.add(id);
+    if (arrived.length === 0) return;
+    setFreshEntries((current) => new Set([...current, ...arrived]));
+    const frame = requestAnimationFrame(() => {
+      for (const id of arrived) {
+        ink.splashOn(document.querySelector(`[id="entry-${id}"] .thumbprint`), "violet", 12);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [log.status, log.updates]);
   const updates = log.updates;
   const siteName = log.settings.siteName;
 
@@ -271,6 +294,10 @@ export function SiteRegister({ date }: { date: string | undefined }) {
             <Entry
               key={update.id}
               update={update}
+              fresh={
+                freshEntries.has(update.id) ||
+                (knownIds.current !== null && !knownIds.current.has(update.id))
+              }
               photoUrl={photoUrl}
               onPhoto={(url, name) => setPhoto({ url, name })}
               onRefile={(item, category) => actions.move.mutate({ itemId: item.id, category })}
@@ -562,13 +589,17 @@ function Chit({
   );
 }
 
+const ENTRY_OPEN = "inset(-12px -4% -12px -120px)";
+
 function Entry({
   update,
+  fresh,
   photoUrl,
   onPhoto,
   onRefile,
 }: {
   update: SiteUpdate | PendingUpdate;
+  fresh: boolean;
   photoUrl: (id: string) => string;
   onPhoto: (url: string, name: string) => void;
   onRefile: (item: UpdateItem, category: UpdateCategory | null) => void;
@@ -578,10 +609,19 @@ function Entry({
   return (
     <motion.article
       id={`entry-${update.id}`}
-      className="entry"
-      initial={{ opacity: 0, x: -12 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ type: "spring", stiffness: 260, damping: 26 }}
+      className={`entry${fresh ? " entry--fresh" : ""}`}
+      // The reveal box reaches past the entry on the left so the margin (time, thumbprint) shows too.
+      initial={
+        fresh
+          ? { clipPath: "inset(-12px 100% -12px -120px)", opacity: 1, x: 0 }
+          : { clipPath: ENTRY_OPEN, opacity: 0, x: -12 }
+      }
+      animate={{ clipPath: ENTRY_OPEN, opacity: 1, x: 0 }}
+      transition={
+        fresh
+          ? { duration: 1.1, ease: [0.45, 0, 0.2, 1] }
+          : { type: "spring", stiffness: 260, damping: 26 }
+      }
     >
       <div className="entry-margin">
         <time dateTime={update.createdAt}>{clock(update.createdAt)}</time>

@@ -1,4 +1,6 @@
 import { Link } from "@tanstack/react-router";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { useEffect, useState } from "react";
 
 import type { UpdateLanguage } from "@/lib/kaarya";
 
@@ -19,7 +21,8 @@ export function HomeView({
     <section className="home" aria-labelledby="home-title">
       <div>
         <h1 id="home-title" className="chalk-heading">
-          Say it on site.
+          <span className="visually-hidden">Say it on site.</span>
+          <SayItCycle />
           <br />
           It goes in the register.
         </h1>
@@ -59,5 +62,39 @@ export function HomeView({
         </Tilt>
       </div>
     </section>
+  );
+}
+
+const SAY_IT = [
+  { lang: "en", text: "Say it on site." },
+  { lang: "kn", text: "ಸೈಟ್‌ನಲ್ಲಿ ಹೇಳಿ." },
+  { lang: "hi", text: "साइट पर बोलिए।" },
+];
+
+/** The first line of the headline, said in each of the three languages in turn. */
+function SayItCycle() {
+  const [index, setIndex] = useState(0);
+  const reduce = useReducedMotion();
+  useEffect(() => {
+    if (reduce) return;
+    const timer = window.setInterval(() => setIndex((value) => (value + 1) % SAY_IT.length), 2600);
+    return () => window.clearInterval(timer);
+  }, [reduce]);
+  const line = SAY_IT[index] ?? SAY_IT[0];
+  return (
+    <span className="home-say" aria-hidden="true">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={line?.lang}
+          lang={line?.lang}
+          initial={{ opacity: 0, y: 18, filter: "blur(6px)" }}
+          animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+          exit={{ opacity: 0, y: -18, filter: "blur(6px)" }}
+          transition={{ duration: 0.55, ease: [0.2, 0.7, 0.2, 1] }}
+        >
+          {line?.text}
+        </motion.span>
+      </AnimatePresence>
+    </span>
   );
 }

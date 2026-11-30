@@ -34,7 +34,17 @@ Kaarya draws them a thumbprint from their name: workers who sign the wage regist
 it to speak. While they talk, the print ripples, a pen-line trace under it follows their voice, and a
 timer runs. The words appear on ruled paper as they are recognised; unfinished words show in pencil.
 
-![Worker desk mid-sentence: thumbprint listening, voice trace, words appearing, slips sorted](docs/screenshots/worker-speaking.jpg)
+![Worker desk mid-sentence in Kannada: thumbprint listening, voice trace, words appearing, slips sorted](docs/screenshots/worker-speaking.jpg)
+
+### In Kannada, Hindi and English
+
+The same moment in each language. Every label, prompt and box name follows the language the worker
+picked, and quantities are read from their own words: _ಹತ್ತು ಚೀಲ_ (ten bags), _पंद्रह बोरी_
+(fifteen sacks), _two loads_.
+
+| ಕನ್ನಡ                                                           | हिन्दी                                                           | English                                                            |
+| --------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------ |
+| ![Worker desk in Kannada](docs/screenshots/worker-speaking.jpg) | ![Worker desk in Hindi](docs/screenshots/worker-speaking-hi.jpg) | ![Worker desk in English](docs/screenshots/worker-speaking-en.jpg) |
 
 ### Sorted while they speak
 
@@ -48,7 +58,8 @@ _Not sorted_. A wrong slip can be dragged to another box, or tapped to choose on
 ### Hear it, then stamp it
 
 **Hear it** reads the sorted summary back aloud in the worker's language, for anyone who doesn't read
-comfortably. Up to five photos can go with an update. The **Send** stamp comes down with a small ink splash.
+comfortably. Up to five photos can go with an update. The **Send** stamp comes down with a small ink splash,
+and the slips lift out of the rack and fly up to the _Site register_ tab: the update has been posted.
 With no signal, the update waits on the phone and goes when the network returns.
 
 ![The sent stamp on the worker's screen](docs/screenshots/sent-stamp.jpg)
@@ -70,9 +81,12 @@ Earlier updates show what the contractor has done with them: "ಆರ್ಡರ್
 Each day's entries are written into a ruled register: time, the worker's thumbprint and name, their own
 words in their own script, and the sorted lines marked the way a site office marks paper. A green tick is
 done, a carbon chit is a material, a highlighter is a job still to do, and red pen is a problem. Photos are
-taped in and open full size. Any line can be refiled under another heading.
+taped in and open full size. Any line can be refiled under another heading. An update that arrives while the
+register is open writes itself in, left to right, under a fading highlighter.
 
 ![The site register: entries on the left, what needs action on the right](docs/screenshots/register.jpg)
+
+![Ledger entries in three languages with sorted, marked lines](docs/screenshots/register-entries.jpg)
 
 ### A day at a glance
 
